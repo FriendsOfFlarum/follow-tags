@@ -10,7 +10,7 @@ const lurk = subscriptionOptions.find((option) => option.subscription === 'lurk'
 
 describe('a subscription option', () => {
   it('shows its translated label, description and icon', () => {
-    const out = mq(SubscriptionOptionItem, { ...lurk, active: false, onclick: () => {} });
+    const out = mq(SubscriptionOptionItem, { ...lurk, name: 'subscription', active: false, onclick: () => {} });
 
     expect(out).toContainRaw('Lurking');
     expect(out).toContainRaw('Be notified of all new discussions and replies.');
@@ -20,28 +20,35 @@ describe('a subscription option', () => {
   });
 
   it('is marked when chosen', () => {
-    const out = mq(SubscriptionOptionItem, { ...lurk, active: true, onclick: () => {} });
+    const out = mq(SubscriptionOptionItem, { ...lurk, name: 'subscription', active: true, onclick: () => {} });
 
     expect(out).toHaveElement('.SubscriptionOption.selected');
     expect(out).toHaveElement('.SubscriptionOption-selectedIcon');
   });
 
-  it('is chosen by clicking it', () => {
+  it('is chosen when the radio selection changes', () => {
     const onclick = jest.fn();
 
-    mq(SubscriptionOptionItem, { ...lurk, active: false, onclick }).click('.SubscriptionOption');
+    const out = mq(SubscriptionOptionItem, { ...lurk, name: 'subscription', active: false, onclick });
+    const radio = out.first('input') as HTMLInputElement;
+    const change = radio.ownerDocument.createEvent('Event');
+    change.initEvent('change');
+    radio.dispatchEvent(change);
 
     expect(onclick).toHaveBeenCalled();
   });
 
   it("can't be chosen when disabled", () => {
     const onclick = jest.fn();
-    const out = mq(SubscriptionOptionItem, { ...lurk, active: false, disabled: true, onclick });
+    const out = mq(SubscriptionOptionItem, { ...lurk, name: 'subscription', active: false, disabled: true, onclick });
 
     expect(out).toHaveElement('.SubscriptionOption.disabled');
-    expect(out).toHaveElementAttr('.SubscriptionOption', 'aria-disabled', 'true');
+    const radio = out.first('input') as HTMLInputElement;
+    expect(radio.disabled).toBe(true);
 
-    out.click('.SubscriptionOption');
+    const change = radio.ownerDocument.createEvent('Event');
+    change.initEvent('change');
+    radio.dispatchEvent(change);
 
     expect(onclick).not.toHaveBeenCalled();
   });
