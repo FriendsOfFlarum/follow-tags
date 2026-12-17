@@ -18,7 +18,16 @@ describe('choosing a subscription for a tag', () => {
     const out = modal(makeTag('1', { subscription: 'lurk' }));
 
     expect(out).toContainRaw('Subscription for Tag 1');
-    expect(out.find('.SubscriptionOption')).toHaveLength(5);
+    const group = out.first('fieldset') as HTMLFieldSetElement;
+
+    expect(group.querySelector('legend')?.textContent).toBe('Select your subscription level for Tag 1');
+    const radios = Array.from(group.querySelectorAll<HTMLInputElement>('input[type=radio]'));
+
+    expect(radios).toHaveLength(5);
+    expect(radios[0].name).toBeTruthy();
+    expect(radios.every((radio) => radio.name === radios[0].name)).toBe(true);
+    expect(group.querySelectorAll('input[type=radio]:checked')).toHaveLength(1);
+    expect(group.querySelector('input[type=radio]:checked')?.closest('label')?.textContent).toContain('Lurking');
     expect(out.find('.SubscriptionOption.selected')).toHaveLength(1);
     expect(selected(out)).toBe('Lurking');
   });
@@ -37,7 +46,13 @@ describe('choosing a subscription for a tag', () => {
     expect(out.find('.SubscriptionOption.disabled')).toHaveLength(1);
     expect(out.find('.SubscriptionOption.disabled .SubscriptionOption-title')[0].textContent).toBe('Hiding');
 
-    out.click('.SubscriptionOption.disabled');
+    const disabledRadio = out.first('.SubscriptionOption.disabled input') as HTMLInputElement;
+    expect(disabledRadio.disabled).toBe(true);
+
+    const change = disabledRadio.ownerDocument.createEvent('Event');
+    change.initEvent('change');
+    disabledRadio.dispatchEvent(change);
+    out.redraw();
 
     expect(selected(out)).toBe('Following');
 
@@ -51,12 +66,18 @@ describe('choosing a subscription for a tag', () => {
     const save = jest.spyOn(tag, 'save').mockResolvedValue(tag as never);
     const out = modal(tag);
 
-    out.click('.SubscriptionOption:nth-of-type(3)');
+    const radio = out.first('.SubscriptionOption:nth-of-type(3) input') as HTMLInputElement;
+    const change = radio.ownerDocument.createEvent('Event');
+    change.initEvent('change');
+    radio.dispatchEvent(change);
+    out.redraw();
 
     expect(selected(out)).toBe('Lurking');
+    expect(save).not.toHaveBeenCalled();
 
     out.click('.Button--primary');
 
+    expect(save).toHaveBeenCalledTimes(1);
     expect(save).toHaveBeenCalledWith({ subscription: 'lurk' });
   });
 

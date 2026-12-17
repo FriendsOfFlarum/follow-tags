@@ -47,16 +47,26 @@
   .Form-group {
     margin-bottom: 20px;
   }
+
+  fieldset {
+    min-width: 0;
+  }
+
+  legend {
+    margin-bottom: 10px;
+  }
 }
 
 // Subscription Options List
 .SubscriptionOptionsList {
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
 .SubscriptionOption {
+  position: relative;
   padding: 10px;
   border: 1px solid var(--muted-color);
   border-radius: var(--border-radius);
@@ -71,6 +81,8 @@
   &:last-child {
     margin-bottom: 0; // Ensure the last item doesn't have extra margin
   }
+
+  .add-keyboard-focus-ring(":has(input:focus-visible)");
 
   &:hover {
     background-color: var(--control-bg-shaded);

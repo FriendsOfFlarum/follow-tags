@@ -4,6 +4,7 @@ import Component, { ComponentAttrs } from 'flarum/common/Component';
 import classList from 'flarum/common/utils/classList';
 
 interface SubscriptionOptionItemAttrs extends ComponentAttrs {
+  name: string;
   active: boolean;
   disabled?: boolean;
   icon: string;
@@ -18,16 +19,20 @@ export default class SubscriptionOptionItem extends Component<SubscriptionOption
     const isDisabled = !!this.attrs.disabled;
 
     return (
-      <div
-        className={classList('SubscriptionOption', { selected: isSelected, disabled: isDisabled })}
-        aria-disabled={isDisabled ? 'true' : undefined}
-        onclick={isDisabled ? undefined : this.attrs.onclick}
-      >
+      <label className={classList('SubscriptionOption', { selected: isSelected, disabled: isDisabled })}>
+        <input
+          type="radio"
+          name={this.attrs.name}
+          checked={isSelected}
+          disabled={isDisabled}
+          onchange={isDisabled ? undefined : this.attrs.onclick}
+          className="visually-hidden"
+        />
         <Icon name={this.attrs.icon} className="SubscriptionOption-icon" />
         <span className="SubscriptionOption-title">{app.translator.trans(this.attrs.labelKey)}</span>
-        <div className="SubscriptionOption-description">{app.translator.trans(this.attrs.descriptionKey)}</div>
+        <span className="SubscriptionOption-description">{app.translator.trans(this.attrs.descriptionKey)}</span>
         {isSelected && <Icon name="fas fa-check" className="SubscriptionOption-selectedIcon" />}
-      </div>
+      </label>
     );
   }
 }

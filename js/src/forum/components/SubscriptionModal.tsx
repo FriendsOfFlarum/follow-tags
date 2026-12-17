@@ -2,6 +2,7 @@ import app from 'flarum/forum/app';
 import Modal, { IInternalModalAttrs } from 'flarum/common/components/Modal';
 import Button from 'flarum/common/components/Button';
 import ItemList from 'flarum/common/utils/ItemList';
+import generateElementId from 'flarum/common/utils/generateElementId';
 import subscriptionOptions from '../utils/subscriptionOptions';
 import SubscriptionOptionItem from './SubscriptionOptionItem';
 import type Mithril from 'mithril';
@@ -13,6 +14,7 @@ interface ISubscriptionModalAttrs extends IInternalModalAttrs {
 }
 
 export default class SubscriptionModal extends Modal<ISubscriptionModalAttrs> {
+  readonly radioGroupName = generateElementId();
   subscription!: string;
   loading: Stream<boolean>;
 
@@ -50,10 +52,12 @@ export default class SubscriptionModal extends Modal<ISubscriptionModalAttrs> {
 
     items.add(
       'subscription_type',
-      <div className="Form-group">
-        <label>{app.translator.trans('fof-follow-tags.forum.sub_controls.subscription_label', { tagName: this.attrs.model.name() })}</label>
-        {this.subscriptionOptionItems().toArray()}
-      </div>,
+      <fieldset className="Form-group">
+        <legend className="FieldSet-label">
+          {app.translator.trans('fof-follow-tags.forum.sub_controls.subscription_label', { tagName: this.attrs.model.name() })}
+        </legend>
+        <div className="SubscriptionOptionsList">{this.subscriptionOptionItems().toArray()}</div>
+      </fieldset>,
       60
     );
 
@@ -67,6 +71,7 @@ export default class SubscriptionModal extends Modal<ISubscriptionModalAttrs> {
     subscriptionOptions.forEach((option, index) => {
       const attrs = {
         ...option,
+        name: this.radioGroupName,
         onclick: () => {
           this.subscription = option.subscription;
         },
