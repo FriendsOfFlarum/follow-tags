@@ -7,6 +7,7 @@ interface ISubscriptionModalAttrs extends IInternalModalAttrs {
     model: Tag;
 }
 export default class SubscriptionModal extends Modal<ISubscriptionModalAttrs> {
+    readonly radioGroupName: any;
     subscription: string;
     loading: Stream<boolean>;
     oninit(vnode: Mithril.Vnode<ISubscriptionModalAttrs, this>): void;

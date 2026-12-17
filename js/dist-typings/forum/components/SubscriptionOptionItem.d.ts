@@ -1,5 +1,6 @@
 import Component, { ComponentAttrs } from 'flarum/common/Component';
 interface SubscriptionOptionItemAttrs extends ComponentAttrs {
+    name: string;
     active: boolean;
     disabled?: boolean;
     icon: string;
