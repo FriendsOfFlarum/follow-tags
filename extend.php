@@ -92,13 +92,14 @@ return [
                     return 'edit';
                 }
 
-                // If not, check if they're only updating subscription
-                $attributes = \Illuminate\Support\Arr::get($context->body(), 'data.attributes', []);
-                $relationships = \Illuminate\Support\Arr::get($context->body(), 'data.relationships', []);
+                // Not Arr::get(): a dotted path also matches a literal top-level
+                // "data.attributes" key, which the tag is never saved from.
+                $data = $context->body()['data'] ?? null;
+                $attributes = is_array($data) ? ($data['attributes'] ?? []) : [];
+                $relationships = is_array($data) ? ($data['relationships'] ?? []) : [];
 
-                // If no attributes and no relationships are being updated, allow (will be caught by validation)
-                if (empty($attributes) && empty($relationships)) {
-                    return null;
+                if (!is_array($attributes) || !is_array($relationships) || empty($attributes)) {
+                    return 'edit';
                 }
 
                 // Check if only subscription is being updated, with any attributes

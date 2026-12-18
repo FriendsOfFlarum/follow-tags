@@ -505,6 +505,123 @@ class TagSecurityTest extends TestCase
     }
 
     #[Test]
+    public function dotted_top_level_key_cannot_disguise_an_edit_as_a_subscription_change()
+    {
+        $this->database()->table('group_permission')->insert([
+            'group_id'   => Group::MEMBER_ID,
+            'permission' => 'tag7.viewForum',
+        ]);
+
+        $response = $this->send(
+            $this->request('PATCH', '/api/tags/7', [
+                'authenticatedAs' => 2,
+                'json'            => [
+                    'data.attributes' => ['subscription' => 'follow'],
+                    'data'            => [
+                        'type'       => 'tags',
+                        'id'         => '7',
+                        'attributes' => [
+                            'name'         => 'Hacked Name',
+                            'isRestricted' => false,
+                        ],
+                    ],
+                ],
+            ])
+        );
+
+        $this->assertEquals(403, $response->getStatusCode());
+        $this->assertEquals('Restricted', $this->database()->table('tags')->where('id', 7)->value('name'));
+        $this->assertEquals(1, $this->database()->table('tags')->where('id', 7)->value('is_restricted'));
+        $this->assertEquals(1, $this->database()->table('group_permission')->where('permission', 'tag7.viewForum')->count());
+    }
+
+    #[Test]
+    public function empty_dotted_top_level_keys_cannot_disguise_an_edit_as_an_empty_update()
+    {
+        $response = $this->send(
+            $this->request('PATCH', '/api/tags/1', [
+                'authenticatedAs' => 2,
+                'json'            => [
+                    'data.attributes'    => [],
+                    'data.relationships' => [],
+                    'data'               => [
+                        'type'       => 'tags',
+                        'id'         => '1',
+                        'attributes' => [
+                            'name' => 'Hacked Name',
+                        ],
+                    ],
+                ],
+            ])
+        );
+
+        $this->assertEquals(403, $response->getStatusCode());
+        $this->assertEquals('General', $this->database()->table('tags')->where('id', 1)->value('name'));
+    }
+
+    #[Test]
+    public function empty_dotted_relationships_key_cannot_hide_a_relationship_change()
+    {
+        $response = $this->send(
+            $this->request('PATCH', '/api/tags/2', [
+                'authenticatedAs' => 2,
+                'json'            => [
+                    'data.relationships' => [],
+                    'attributes'         => ['isPrimary' => true],
+                    'data'               => [
+                        'type'          => 'tags',
+                        'id'            => '2',
+                        'attributes'    => ['subscription' => 'follow'],
+                        'relationships' => [
+                            'parent' => ['data' => ['type' => 'tags', 'id' => '1']],
+                        ],
+                    ],
+                ],
+            ])
+        );
+
+        $this->assertEquals(403, $response->getStatusCode());
+        $this->assertNull($this->database()->table('tags')->where('id', 2)->value('parent_id'));
+    }
+
+    #[Test]
+    public function regular_user_gets_403_for_an_update_with_no_attributes()
+    {
+        $response = $this->send(
+            $this->request('PATCH', '/api/tags/1', [
+                'authenticatedAs' => 2,
+                'json'            => [
+                    'data' => [
+                        'type' => 'tags',
+                        'id'   => '1',
+                    ],
+                ],
+            ])
+        );
+
+        $this->assertEquals(403, $response->getStatusCode());
+    }
+
+    #[Test]
+    public function non_array_attributes_require_edit_permission()
+    {
+        $response = $this->send(
+            $this->request('PATCH', '/api/tags/1', [
+                'authenticatedAs' => 2,
+                'json'            => [
+                    'data' => [
+                        'type'       => 'tags',
+                        'id'         => '1',
+                        'attributes' => 'subscription',
+                    ],
+                ],
+            ])
+        );
+
+        $this->assertEquals(403, $response->getStatusCode());
+    }
+
+    #[Test]
     public function admin_can_still_edit_tag_fields()
     {
         // Admins should still be able to edit all tag fields
