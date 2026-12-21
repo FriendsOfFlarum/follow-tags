@@ -89,24 +89,32 @@ describe('the tooltip explaining what following does', () => {
   it('comes and goes as the subscription changes', () => {
     signIn({ notify_newPostInTag_email: true, notify_newPostInTag_alert: true });
 
-    const tooltip = jest.spyOn($.fn, 'tooltip');
-    const created = () => tooltip.mock.calls.filter(([options]) => typeof options === 'object') as unknown as [{ trigger: string }][];
-    const destroyed = () => tooltip.mock.calls.filter(([action]) => action === 'destroy').length;
+    // The test environment stubs Bootstrap's tooltip out: keep just enough of it to tell
+    // whether the button has a tooltip, which core's Tooltip checks before destroying one.
+    const tooltip = jest.spyOn($.fn, 'tooltip').mockImplementation(function (this: JQuery, option: unknown) {
+      if (typeof option === 'object') this.data('bs.tooltip', { options: option });
+      else if (option === 'destroy') this.removeData('bs.tooltip');
+
+      return this;
+    } as any);
     const state: { subscription: string | null } = { subscription: null };
 
     try {
       const out = mq({ view: () => <SubscriptionStateButton subscription={state.subscription} /> });
-      expect(created().map(([options]) => options.trigger)).toEqual(['hover focus']);
-      const destroyedOnMount = destroyed();
+      const tooltipOptions = () => ($(out.find('.SubscriptionButton')[0]).data('bs.tooltip') as { options: { trigger: string } } | undefined)?.options;
+      expect(tooltipOptions()?.trigger).toBe('hover focus');
+      const buttonWithTooltip = out.find('.SubscriptionButton')[0];
 
       state.subscription = 'follow';
       out.redraw();
-      expect(destroyed()).toBe(destroyedOnMount + 1);
-      expect(created()).toHaveLength(1);
+      expect(out).toHaveElement('.SubscriptionButton--follow');
+      expect(tooltipOptions()).toBeUndefined();
+      expect($(buttonWithTooltip).data('bs.tooltip')).toBeUndefined();
 
       state.subscription = null;
       out.redraw();
-      expect(created().map(([options]) => options.trigger)).toEqual(['hover focus', 'hover focus']);
+      expect(out).toHaveElement('.SubscriptionButton--false');
+      expect(tooltipOptions()?.trigger).toBe('hover focus');
     } finally {
       tooltip.mockRestore();
     }
