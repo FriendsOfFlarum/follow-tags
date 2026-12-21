@@ -69,7 +69,7 @@
     },
     "require-dev": {
         "flarum/subscriptions": "^2.0.0",
-        "flarum/phpstan": "^2.0.0",
+        "flarum/phpstan": "^2.0.1",
         "flarum/mentions": "^2.0.0",
         "flarum/gdpr": "^2.0.0",
         "flarum/testing": "^2.0.0",
@@ -102,6 +102,6 @@
         "test:integration:filter": "Runs integration tests whose name matches: composer test:integration:filter -- ClassName",
         "test:setup": "Sets up a database for use with integration tests. Execute this only once."
     },
-    "minimum-stability": "beta",
+    "minimum-stability": "dev",
     "prefer-stable": true
 }
